@@ -1,18 +1,39 @@
-name: build
-on: [push, workflow_dispatch]
+name: Build JAR
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch: # Позволяет запускать сборку вручную кнопкой в GitHub
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Скачать код репозитория
+        uses: actions/checkout@v4
+
+      - name: Установить Java (JDK 21)
+        uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: 21
-      - run: chmod +x gradlew
-      - run: ./gradlew build --stacktrace
-      - uses: actions/upload-artifact@v4
+          java-version: '21' # Если нужна другая версия (например, для старого Minecraft), поменяйте на 17 или 8
+          distribution: 'temurin'
+
+      - name: Установить Gradle и собрать проект
+        uses: gradle/actions/setup-gradle@v4
         with:
-          name: pvpbot
-          path: build/libs/*.jar
+          gradle-version: '8.10.2'
+
+      - name: Сборка JAR
+        run: gradle build
+
+      - name: Загрузить готовый JAR-файл
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiled-jar
+          path: |
+            build/libs/*.jar
+            !build/libs/*-plain.jar
+            !build/libs/*-sources.jar
