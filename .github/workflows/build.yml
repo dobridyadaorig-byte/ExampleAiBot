@@ -1,4 +1,4 @@
-name: Build Java JAR
+name: Build Fabric Mod
 
 on:
   push:
@@ -15,27 +15,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: 'temurin'
 
-      - name: Build JAR
-        run: |
-          mkdir -p dist/classes
-          find . -name "*.java" -printf '"%p"\n' > sources.txt
-          if [ -s sources.txt ]; then
-            javac -encoding UTF-8 -d dist/classes @sources.txt
-            jar cvf dist/output.jar -C dist/classes .
-          else
-            echo "Java-файлы не найдены"
-            exit 1
-          fi
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
 
-      - name: Upload JAR artifact
+      - name: Build with Gradle
+        run: ./gradlew build
+
+      - name: Upload Mod JAR
         uses: actions/upload-artifact@v4
         with:
-          name: compiled-jar
-          path: dist/output.jar
-
+          name: fabric-mod
+          path: build/libs/*.jar
