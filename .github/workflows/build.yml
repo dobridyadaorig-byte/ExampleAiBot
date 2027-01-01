@@ -84,7 +84,7 @@ jobs:
           fi
 
           PKG_FOUND="com.example"
-          find . -maxdepth 3 -name "*.java" ! -name "* 2.java" ! -path "./fabric_project/*" | while read -r file; do
+          find . -maxdepth 3 -name "*.java" ! -name "* 2.java" ! -path './fabric_project/*' | while read -r file; do
             PKG=$(grep -E "^package " "$file" | sed -E 's/package ([^;]+);.*/\1/' | tr -d '\r')
             if [ -n "$PKG" ]; then
               echo "$PKG" > /tmp/pkg.txt
@@ -136,4 +136,3 @@ jobs:
         with:
           name: fabric-mod-1.21.11
           path: fabric_project/build/libs/*.jar
-
