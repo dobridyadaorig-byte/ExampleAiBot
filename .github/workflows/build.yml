@@ -1,10 +1,10 @@
-name: Build JAR
+name: Build Java JAR
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ "**" ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ "**" ]
   workflow_dispatch:
 
 jobs:
@@ -12,51 +12,30 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Скачать код репозитория
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Установить Java (JDK 21)
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          java-version: '21'
+          java-version: '17'
           distribution: 'temurin'
 
-      - name: Установить Gradle (на случай если в проекте есть build.gradle)
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.10.2'
-
-      - name: Автоопределение типа проекта и сборка JAR
+      - name: Build JAR
         run: |
-          mkdir -p dist
-
-          if [ -f "pom.xml" ]; then
-            echo "Найден Maven (pom.xml)"
-            mvn clean package -DskipTests
-            cp target/*.jar dist/
-
-          elif [ -f "build.gradle" ] || [ -f "build.gradle.kts" ]; then
-            echo "Найден Gradle"
-            gradle build -x test
-            cp build/libs/*.jar dist/
-
+          mkdir -p dist/classes
+          find . -name "*.java" -printf '"%p"\n' > sources.txt
+          if [ -s sources.txt ]; then
+            javac -encoding UTF-8 -d dist/classes @sources.txt
+            jar cvf dist/output.jar -C dist/classes .
           else
-            echo "Конфиги сборки не найдены — компилируем .java файлы напрямую через javac"
-            mkdir -p out
-            find . -name "*.java" > sources.txt
-            if [ ! -s sources.txt ]; then
-              echo "Ошибка: .java файлы в репозитории не найдены!"
-              exit 1
-            fi
-            javac -d out -encoding UTF-8 @sources.txt
-            # Если есть папка resources, копируем её содержимое в архив
-            find . -path "*/resources/*" -type f -exec cp --parents {} out/ \; 2>/dev/null || true
-            jar cf dist/ExampleAiBot.jar -C out .
+            echo "Java-файлы не найдены"
+            exit 1
           fi
 
-      - name: Загрузить готовый JAR-файл
+      - name: Upload JAR artifact
         uses: actions/upload-artifact@v4
         with:
           name: compiled-jar
-          path: dist/*.jar
+          path: dist/output.jar
 
